@@ -6,7 +6,7 @@ Each type is the `type` of an `authorization_details` entry (RFC 9396), publishe
 
 | Type | Means |
 |---|---|
-| [`https://readi.page/access/types/booking`](./booking.md) | Make, change or cancel a booking at one place, on the terms shown. |
+| [`https://readi.page/access/types/booking`](./booking.md) | Make a booking at one place, on the terms shown. |
 | [`https://readi.page/access/types/read`](./read.md) | See information at one site. Can’t make, change or cancel anything. |
 
-More types (quote requests, appointment changes, payments) are an open question in flow 3.
+More types (quote requests, booking changes and cancellations, payments) are an open question in flow 3.

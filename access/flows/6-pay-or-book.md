@@ -15,9 +15,12 @@
   "locations": ["https://readi.page/access/demo/mcp"],
   "item": "Table for 4",
   "start": "2026-12-05T19:00:00-07:00",
-  "price": { "amount": "0.00", "currency": "USD" },
-  "deposit": { "amount": "20.00", "currency": "USD", "refundable_until": "2026-12-04T19:00:00-07:00" },
-  "cancellation": "Free until 24 hours before; deposit kept after that",
+  "terms": {
+    "price": { "amount": "0.00", "currency": "USD" },
+    "deposit": { "amount": "20.00", "currency": "USD", "refundable_until": "2026-12-04T19:00:00-07:00" },
+    "cancellation": "Free until 24 hours before; deposit kept after that",
+    "free_until": "2026-12-04T19:00:00-07:00"
+  },
   "transaction_id": "txn_7Q2K"
 }]
 ```
