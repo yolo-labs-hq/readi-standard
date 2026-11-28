@@ -49,6 +49,29 @@ client_id=https%3A%2F%2Fagent.example%2Fagents%2Fassistant.json
 | RA-3.7 | The authorization and token requests MUST carry `resource`. The token MUST be usable only at that resource. | RFC 8707; RFC 9396 §3.2 |
 | RA-3.8 | Access tokens MUST be short-lived (READI default ≤ 10 minutes) and sender-constrained (flow 5). | READI profile choice; RFC 9449 |
 | RA-3.12 (proposed) | A request for read-only access SHOULD use an `authorization_details` entry of the dedicated read type `https://readi.page/access/types/read` with `actions: ["read"]`, rather than a bare scope or a read action on a type that also carries authority to act. The AS MUST treat it as its own permission on the approval screen, in flow 7 and in introspection. The approval screen MUST say what can be seen, at which site, and for how long, and MUST NOT describe it as permission to change anything. A read-only grant MUST NOT authorize any action that changes state. A server MUST refuse an optional field it doesn't enforce, such as `datatypes`, with `invalid_authorization_details`, and MUST NOT ignore it. The AS MAY also grant a legacy scope with the same meaning, so a resource that checks only scopes keeps working, provided the typed permission is the one shown first on the approval screen, in flow 7, in receipts and in introspection, and the scope never grants more than the typed permission. | RFC 9396 §§2, 3; READI profile |
+| RA-3.14 (proposed) | An AS SHOULD publish, in its metadata, `readi_authorization_details_fields_supported`: an object whose keys are type URIs from `authorization_details_types_supported` and whose values list every member it accepts for that type, including `type`. A type that isn't a key means the AS accepts every member of the published type definition. An agent SHOULD leave out optional members the AS doesn't list. An AS that receives a member it doesn't support MUST refuse the request with `invalid_authorization_details` and MUST NOT ignore the member (RA-3.12). A hosted integration (spec §10) SHOULD show the same list to the model that drives it, and MUST check a request against it before giving the person a link. | RFC 9396 §§2, 5; RFC 8414 §2; READI profile |
+| RA-3.15 (proposed) | When an AS refuses `authorization_details`, the error response MUST include `readi_authorization_details_errors`: an array of objects with `index` (the position of the entry in the request), `member` (the member name, or omitted when the whole entry is at fault) and `reason`, one of `unsupported`, `invalid`, `required` or `out_of_range`. `error_description` stays for people. The response MUST NOT echo the request's values, only member names and reasons. An agent that gets this error SHOULD drop or fix the named members and ask again, and MUST NOT resend an identical request. A hosted integration MUST pass the same information to the model as a tool error. | RFC 6749 §§5.2, 8.2; RFC 9126 §2.3; RFC 9396 §5; READI profile |
+
+A refusal an agent can act on (RA-3.15):
+
+```json
+{
+  "error": "invalid_authorization_details",
+  "error_description": "item isn't supported for https://readi.page/access/types/booking",
+  "readi_authorization_details_errors": [
+    { "index": 0, "member": "item", "reason": "unsupported" }
+  ]
+}
+```
+
+The agent asks again without `item`. Metadata that would have prevented it (RA-3.14):
+
+```json
+"readi_authorization_details_fields_supported": {
+  "https://readi.page/access/types/booking": ["type", "locations", "actions", "start", "zone", "party_size", "max_uses", "terms"],
+  "https://readi.page/access/types/read": ["type", "locations", "actions"]
+}
+```
 
 **When the sign-in server is split** into an identity provider and an authorization server, the agent still starts here, at the AS. The AS signs the person in through the identity provider, so the person opens one link (spec §8.1).
 
