@@ -134,6 +134,25 @@ Record search, assistant access, and AI training permissions separately. Blockin
 
 Report how readily agents can find a site separately from what they can do with it. Finding a page provides evidence for discovery. Exercising a working path provides evidence for usability.
 
+## In-page tools (WebMCP)
+
+[WebMCP](https://webmachinelearning.github.io/webmcp/) lets a page register its own functions as tools, with `document.modelContext.registerTool()`. An agent running in the browser can then list and call them. The tools run inside the page, as the visitor, with whatever session the visitor already has.
+
+READI recognizes WebMCP as an optional way to offer actions to agents in the browser. It sits beside R4, and it is reported for information only: it never counts for or against a level. The key words MUST, SHOULD and MAY are used as in RFC 2119 and RFC 8174 when in capitals. They apply only to a site that uses WebMCP.
+
+- A site MAY offer its actions as WebMCP tools.
+- WebMCP never meets R4 by itself. Agents that run on a server can’t see tools that exist only after a page’s script runs, so R4 still needs an endpoint they can discover.
+- When a site offers the same action through its agent endpoint, the in-page tool SHOULD use the same name and describe the same inputs.
+- Tools that only read SHOULD set `readOnlyHint`. Tools that change anything MUST NOT set it, and SHOULD set `consequentialHint`.
+- Sites MUST NOT use the removed `navigator.modelContext`.
+- A tool that books, pays or sends a request MUST show the material terms and leave the final confirmation to the person, as R5 checks. A form tool that does that MUST NOT use `toolautosubmit`.
+
+WebMCP gives the agent no identity of its own and no token. It doesn’t replace agent sign-in in [READI Access](https://readi.page/access).
+
+WebMCP has no standard way to list a site’s tools ahead of time, and READI doesn’t invent one. READI will adopt a standard listing if one appears.
+
+Status in December 2026: a W3C Web Machine Learning Community Group draft (December 2, 2026), not on the standards track, and an [origin trial in Chrome](https://developer.chrome.com/blog/ai-webmcp-origin-trial). The API still [changes between releases](https://developer.chrome.com/docs/ai/webmcp/updates). READI will review this section when WebMCP is on by default in a stable browser, or when a second browser engine ships it.
+
 ## Principles
 
 - **Evidence for every check.** Each check records a state and the evidence behind it. A feature can be absent, or present and broken. The report distinguishes the two.
