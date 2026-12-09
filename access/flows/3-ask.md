@@ -51,6 +51,8 @@ client_id=https%3A%2F%2Fagent.example%2Fagents%2Fassistant.json
 | RA-3.12 (proposed) | A request for read-only access SHOULD use an `authorization_details` entry of the dedicated read type `https://readi.page/access/types/read` with `actions: ["read"]`, rather than a bare scope or a read action on a type that also carries authority to act. The AS MUST treat it as its own permission on the approval screen, in flow 7 and in introspection. The approval screen MUST say what can be seen, at which site, and for how long, and MUST NOT describe it as permission to change anything. A read-only grant MUST NOT authorize any action that changes state. A server MUST refuse an optional field it doesn't enforce, such as `datatypes`, with `invalid_authorization_details`, and MUST NOT ignore it. The AS MAY also grant a legacy scope with the same meaning, so a resource that checks only scopes keeps working, provided the typed permission is the one shown first on the approval screen, in flow 7, in receipts and in introspection, and the scope never grants more than the typed permission. | RFC 9396 §§2, 3; READI profile |
 | RA-3.14 (proposed) | An AS SHOULD publish, in its metadata, `readi_authorization_details_fields_supported`: an object whose keys are type URIs from `authorization_details_types_supported` and whose values list every member it accepts for that type, including `type`. A type that isn't a key means the AS accepts every member of the published type definition. An agent SHOULD leave out optional members the AS doesn't list. An AS that receives a member it doesn't support MUST refuse the request with `invalid_authorization_details` and MUST NOT ignore the member (RA-3.12). A hosted integration (spec §10) SHOULD show the same list to the model that drives it, and MUST check a request against it before giving the person a link. | RFC 9396 §§2, 5; RFC 8414 §2; READI profile |
 | RA-3.15 (proposed) | When an AS refuses `authorization_details`, the error response MUST include `readi_authorization_details_errors`: an array of objects with `index` (the position of the entry in the request), `member` (the member name, or omitted when the whole entry is at fault) and `reason`, one of `unsupported`, `invalid`, `required` or `out_of_range`. `error_description` stays for people. The response MUST NOT echo the request's values, only member names and reasons. An agent that gets this error SHOULD drop or fix the named members and ask again, and MUST NOT resend an identical request. A hosted integration MUST pass the same information to the model as a tool error. | RFC 6749 §§5.2, 8.2; RFC 9126 §2.3; RFC 9396 §5; READI profile |
+| RA-3.16 (proposed) | A type description SHOULD classify every action that changes state as either a commit action, listed in `readi_commit_actions`, or an action that creates no obligation for the person, listed in `readi_no_obligation_actions`. An action that changes state and isn't classified MUST be treated as a commit action. Every booking and payment is a commit action. A resource MAY add actions of a type to the commit list for itself in its Protected Resource Metadata, under `readi_commit_actions` keyed by type URI, and MUST NOT remove any. Flow 6 (RA-6.1 to RA-6.8) applies to every commit action, and under strict a standing approval never covers one (RA-9.3). | RFC 9396 §2; RFC 9728 §2; READI profile |
+| RA-3.17 (proposed) | A type MAY declare a member whose value must be bound to the approval but not shown or stored, such as a secret, with `format` `readi-commitment` and a `label`. For such a member, `authorization_details` carries a keyed commitment instead of the value. The resource computes it under a key only it holds (for example HMAC-SHA256), over the member name, its own context (for example the project) and the value, so it can't be reused for another member or context, and gives it to the agent before the request. The approval screen, flow 7 and receipts MUST show the label, never the value, and the approval sentence MUST make clear the person is approving a new value they can't see. At execution the agent sends the value to the resource, which MUST recompute the commitment and refuse before committing anything if it differs (RA-6.8). The agent MUST NOT put the value, or an unkeyed hash of it, in `authorization_details`, a URL or a status result. | RFC 2104; RFC 9396 §2; READI profile |
 
 A refusal an agent can act on (RA-3.15):
 
@@ -72,6 +74,32 @@ The agent asks again without `item`. Metadata that would have prevented it (RA-3
   "https://readi.page/access/types/read": ["type", "locations", "actions"]
 }
 ```
+
+Which actions commit (RA-3.16), in a type description and, for one resource, in its metadata:
+
+```json
+"readi_commit_actions": ["publish", "delete"],
+"readi_no_obligation_actions": ["preview"]
+```
+
+```json
+"readi_commit_actions": { "https://example.com/access/types/deploy": ["rollback"] }
+```
+
+A preview that anyone can throw away creates no obligation, so a strict standing approval can cover it (spec §9). Publishing and deleting each need their own approval (flow 6). Bookings and payments are always commit actions.
+
+A member bound by commitment (RA-3.17). The resource returns the commitment; the agent keeps the value until execution:
+
+```json
+{
+  "type": "https://example.com/access/types/deploy",
+  "actions": ["publish"],
+  "locations": ["https://host.example/projects/p_12"],
+  "secret": { "label": "API_KEY", "commitment": "hmac-sha256:3q2-7w…" }
+}
+```
+
+> Okay for HostBot to publish project p_12 with a new value for API_KEY (hidden) at Host Example, once?
 
 **When the sign-in server is split** into an identity provider and an authorization server, the agent still starts here, at the AS. The AS signs the person in through the identity provider, so the person opens one link (spec §8.1).
 

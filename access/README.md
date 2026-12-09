@@ -1,6 +1,6 @@
 # READI Access — Draft 2026.12-pre
 
-*A profile for how AI agents sign in, get a person's approval, and act on their behalf. It is part of the READI readiness standard (https://readi.page), sponsored by The Radar Network. The text is licensed CC BY 4.0. Status: working draft, not for implementation. Revised November 27, 2026: chat platforms and hosted agents (§10), device authorization (flow 3), platform and agent-host identities, one link for the person on a split identity provider and authorization server (§8.1), typed read-only approvals (flow 3), published booking and read types (`/access/types`), and a post-consent return for agents that can’t receive a redirect (§11). Revised November 28, 2026, after the first implementation and the first client tests: per-item approval, authenticated back channels and two metadata members (§8.1), refusing unenforced fields, a narrower booking type, settled names for RA-3.13, binding hosted flows to the account that started them (RA-5.11), scoped blocks for shared hosted agents (RA-7.6), READI’s first client evidence from Claude and ChatGPT, and accepting RS256-signed and off-origin-logo CIMD clients (§10.2). Later on November 28: one interaction deadline for agent and AS (§8.1), legacy scope equivalents for typed reads (RA-3.12), and when a block takes effect (RA-7.6). Revised November 28, 2026, evening, after a ChatGPT booking failed on an unsupported optional field: supported members per type and refusals that name the member (RA-3.14, RA-3.15), and unverified names always labelled (RA-2.9). Later that evening: telling a chat client an approval has finished without the person having to say a set word (RA-4.9). Revised November 29, 2026: one deadline field when a hosted integration gives its own link first (§8.1), and refusing dynamic registrations that imitate a well-known platform name (RA-2.9, optional). Later on November 29, after a ChatGPT test: the tool that creates the link doesn't wait (RA-4.9). Also: READI's first booking made end to end through a chat platform (§10.2), and a refused request doesn't spend a single-use approval (RA-6.8). Requirements marked “proposed” are new in this revision and open for comment.*
+*A profile for how AI agents sign in, get a person's approval, and act on their behalf. It is part of the READI readiness standard (https://readi.page), sponsored by The Radar Network. The text is licensed CC BY 4.0. Status: working draft, not for implementation. Revised November 27, 2026: chat platforms and hosted agents (§10), device authorization (flow 3), platform and agent-host identities, one link for the person on a split identity provider and authorization server (§8.1), typed read-only approvals (flow 3), published booking and read types (`/access/types`), and a post-consent return for agents that can’t receive a redirect (§11). Revised November 28, 2026, after the first implementation and the first client tests: per-item approval, authenticated back channels and two metadata members (§8.1), refusing unenforced fields, a narrower booking type, settled names for RA-3.13, binding hosted flows to the account that started them (RA-5.11), scoped blocks for shared hosted agents (RA-7.6), READI’s first client evidence from Claude and ChatGPT, and accepting RS256-signed and off-origin-logo CIMD clients (§10.2). Later on November 28: one interaction deadline for agent and AS (§8.1), legacy scope equivalents for typed reads (RA-3.12), and when a block takes effect (RA-7.6). Revised November 28, 2026, evening, after a ChatGPT booking failed on an unsupported optional field: supported members per type and refusals that name the member (RA-3.14, RA-3.15), and unverified names always labelled (RA-2.9). Later that evening: telling a chat client an approval has finished without the person having to say a set word (RA-4.9). Revised November 29, 2026: one deadline field when a hosted integration gives its own link first (§8.1), and refusing dynamic registrations that imitate a well-known platform name (RA-2.9, optional). Later on November 29, after a ChatGPT test: the tool that creates the link doesn't wait (RA-4.9). Also: READI's first booking made end to end through a chat platform (§10.2), and a refused request doesn't spend a single-use approval (RA-6.8). Revised December 9, 2026, after a hosting provider's review: the approver must be the person whose platform grant started the request (RA-5.12), binding to that grant when the platform account isn't visible (RA-5.11), using a standing approval through refresh (RA-9.11), commit actions beyond bookings and payments (RA-3.16), members bound by commitment instead of value (RA-3.17), self-hosted access (§10.1), and preconditions (RA-6.10). Requirements marked “proposed” are new in this revision and open for comment.*
 
 ## 1. Purpose
 
@@ -59,7 +59,7 @@ One organization may fill several roles, for example operator, agent host and pl
 3. **Ask (person present):** authorization code with PKCE, an exact approval request (RAR), bound to one resource. Optionally, device authorization (RFC 8628) when the person is present but the client can't receive a redirect.
 4. **Ask later (person away):** a CIBA request approved on the person's own device.
 5. **Act:** short-lived, sender-constrained (DPoP), resource-bound tokens naming agent and person.
-6. **Pay or book:** a fresh, exact approval for each transaction and a signed receipt. Under §9 bounded mode, a standing approval may cover a payment or booking within its caps; every such use still produces a signed receipt.
+6. **Pay or book:** a fresh, exact approval for each transaction, and for every other commit action a type or resource declares (RA-3.16), and a signed receipt. Under §9 bounded mode, a standing approval may cover a payment or booking within its caps; every such use still produces a signed receipt.
 7. **Review and revoke:** what the person can see and stop at any time. Lists every standing approval (§9) with one-step revoke.
 
 Each flow has its own agent-readable page at `/access/flows/<n>-<name>.md` with exact HTTP requests and responses. The `authorization_details` types READI defines are at `/access/types/<name>` (Markdown, or JSON with `Accept: application/json`).
@@ -69,7 +69,7 @@ Each flow has its own agent-readable page at `/access/flows/<n>-<name>.md` with 
 | READI level | READI Access requirement |
 |---|---|
 | R3 Usable | None. A contact path suffices. |
-| R4 Actionable | Flows 1–3 and 5 for at least one documented action, and flow 7 revocation. Standing approvals allowed in strict mode only. |
+| R4 Actionable | Flows 1–3 and 5 for at least one documented action, and flow 7 revocation. Flow 6 for any commit action the resource offers (RA-3.16). Standing approvals allowed in strict mode only. |
 | R5 Transactable | R4 plus flow 6 for every payment or booking, and flow 4 where the person may be away. Bounded mode allowed if RA-9.4 and RA-9.9 are met. |
 
 Levels are assessed on the READI-protected resource. In a hosted integration (§10), the platform-facing endpoint is a separate resource and doesn't count toward R4 or R5 by itself.
@@ -261,13 +261,13 @@ grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer
 
 A **standing approval** is an approval the person gives once that covers repeated requests from one agent to one resource, inside exact limits, until it expires. It lets the agent act again without asking each time, while the person keeps a clear list of what each agent may do and can stop any of it.
 
-A standing approval is a stored grant at the authorization server (AS). It is not a token, and the agent never holds it. Each time the agent acts, the AS checks the request against the stored grant and, if it fits, issues a normal flow 5 access token.
+A standing approval is a stored grant at the authorization server (AS). It is not a token, and the agent never holds it. Each time the agent acts, the AS checks the request against the stored grant and, if it fits, issues a normal flow 5 access token. A refresh token issued under a standing approval (9.5) is only a handle: it gives nothing the stored grant doesn't, and the AS checks it against the grant every time.
 
 ### 9.1 Two modes
 
 | Mode | What a standing approval may cover | Payments and bookings |
 |---|---|---|
-| **strict** (default) | Read, check availability, place a hold that expires without charge, and other actions that create no obligation for the person | Never covered. Each one needs a fresh, exact approval (flow 6). |
+| **strict** (default) | Read, check availability, place a hold that expires without charge, and other actions a type classifies as creating no obligation for the person (RA-3.16) | Never covered, nor is any other commit action. Each one needs a fresh, exact approval (flow 6). |
 | **bounded** | Everything in strict, plus payments and bookings inside published caps | Covered only within the grant's caps and expiry, with a signed receipt and a notice to the person for every use |
 
 The AS MUST apply the **stricter** of two settings:
@@ -332,13 +332,15 @@ When the agent requests a token (flow 3, flow 4, or §8 with an ID-JAG), the AS 
 3. under bounded, check that the request is within every cap, including per-day counts;
 4. if all checks pass, issue a flow 5 access token limited to the requested details, with a lifetime of at most 10 minutes; otherwise fall back to asking the person (flow 3 or 4).
 
+**A refresh is a request (proposed).** A hosted integration (§10) can't use flow 4 for later requests, because it has no AS-issued hint to send (RA-4.2). After the person approves once, it uses a refresh token instead. Every refresh against a standing approval goes through steps 1–4, including per-day caps under bounded, and the refresh request MAY narrow `authorization_details` (RFC 9396 §6). If a check fails, the AS refuses the refresh with `invalid_grant` and the agent asks the person again (flow 3 or 4). See RA-9.11.
+
 ### 9.6 Requirements
 
 | ID | Requirement | Source |
 |---|---|---|
 | RA-9.1 | A standing approval MUST contain the fields in 9.2, and the AS MUST store the approved sentence verbatim. | READI profile; RFC 9396 |
 | RA-9.2 | The AS MUST resolve the mode as the stricter of the resource policy and the person's preference. Absent a resource policy, the mode is strict. | READI profile |
-| RA-9.3 | Under strict, a standing approval MUST NOT cover any payment, booking, or other action that creates an obligation for the person. Flow 6 applies to each such action. | READI profile |
+| RA-9.3 | Under strict, a standing approval MUST NOT cover any payment, booking, or other commit action (RA-3.16). Flow 6 applies to each such action. | READI profile |
 | RA-9.4 | Under bounded, each use MUST stay within the grant's caps and expiry, MUST produce a signed flow 6 receipt, and MUST notify the person within 5 minutes. | READI profile |
 | RA-9.5 | `expires_at` MUST NOT be later than the resource's `max_expiry_days`, and in any case MUST NOT be more than 90 days after `created_at`. | READI profile |
 | RA-9.6 | The AS MUST issue tokens from a standing approval only for requests entirely inside its `authorization_details`. Any request outside it MUST go back to the person (flow 3 or 4). | READI profile; RFC 9396 |
@@ -346,6 +348,7 @@ When the agent requests a token (flow 3, flow 4, or §8 with an ID-JAG), the AS 
 | RA-9.8 | Every standing approval MUST appear in flow 7 with its sentence, limits, mode, last use and expiry, and a one-step revoke. Revoking MUST stop new tokens immediately and SHOULD revoke outstanding ones (RFC 7009). | RFC 7009; READI profile |
 | RA-9.9 | A resource advertising `bounded` MUST publish `max_expiry_days` and `caps` (9.3), and MUST enforce the same limits itself when it receives a token. | RFC 9728; READI profile |
 | RA-9.10 | The person MUST be able to switch their preference to strict at any time. Switching MUST immediately limit every existing bounded approval to strict behavior. | READI profile |
+| RA-9.11 (proposed) | A refresh under a standing approval is a request. On every refresh the AS MUST run the checks in 9.5, and MUST refuse the refresh with `invalid_grant` if any fails. A refresh request MAY narrow `authorization_details`. The refresh token MUST be DPoP-bound, MUST NOT expire later than the standing approval, and MUST stop working immediately when the approval is revoked or expires (RA-7.3, RA-9.8). It MUST NOT give anything the stored approval doesn't. | RFC 9449 §5; RFC 9396 §6; OAuth 2.1 draft-17 §4.3; READI profile |
 
 ### 9.7 Tests
 
@@ -360,6 +363,9 @@ A conforming deployment passes these checks:
 8. Revoke in flow 7, then request → refused, and any outstanding token is rejected by the resource.
 9. Person switches to strict → an existing bounded approval no longer covers bookings.
 10. Request for a different resource than the grant's → sent to the person.
+11. Refresh inside a strict standing approval → new token without asking. Refresh after revoking the approval in flow 7 → `invalid_grant`.
+12. Third refresh in a day for bookings with `per_day_max: 2` under bounded → `invalid_grant`, and the agent asks the person.
+13. Refresh for a commit action under strict (RA-3.16) → `invalid_grant`, and the action goes to flow 6.
 
 ## 10. Chat platforms and hosted agents (proposed)
 
@@ -388,6 +394,15 @@ Person → Platform (chat app)
 - **Identities are shown and recorded as verified.** The approval screen names the agent and operator, and the host and platform when they're independently verified (RA-2.9). Tokens and receipts keep that context without inventing a delegation chain (RA-5.10, RA-6.7).
 
 This follows the same token-custody rule as the Google reference design: whoever holds a credential is the only component that uses it.
+
+**Self-hosted access (proposed).** The operator of a READI resource may run the hosted integration for its own resource. The rules above still apply in full:
+- Running both doesn't merge them. The integration and the resource are separate components with separate audiences, even under one operator on one host (RA-5.8).
+- The component authorized to hold a credential (RA-5.8) is the one that uses it. The integration holds its own client keys, DPoP keys and grants. The resource holds its own signing keys and any upstream credentials, such as a provider's API token. Neither is in the other's configuration, and the integration reaches the resource only with READI tokens.
+- Being run by the same operator doesn't approve anything. The integration still gets each approval from the READI Access server (flows 3, 4 and 6), and doesn't reach the resource's internal interfaces some other way.
+
+To check: the integration's platform-facing token is refused at the READI resource, and none of the resource's credentials appear in the integration's configuration.
+
+When the platform doesn't let the integration see which account is calling, the platform-facing grant stands in for the account: requests and grants are bound to it (RA-5.11), and the AS checks the approver against it (RA-5.12).
 
 A person who is present but whose client can't receive a redirect, such as a command-line agent in a sandbox, can use device authorization (flow 3) instead of a callback relay. A hosted integration can receive an ordinary redirect. Neither option gives network access to a sandbox that has none.
 
@@ -428,7 +443,9 @@ The requirements live in the flow pages. This is the index.
 | RA-3.14, RA-3.15 (proposed) | Flow 3 | The AS publishes which members it accepts per type and names the member in a refusal; a hosted integration checks before giving the person a link and passes refusals to the model. |
 | RA-5.8 (proposed) | Flow 5 | Separate audiences for platform ingress and READI access. The hosted integration gets its own DPoP-bound grant and never forwards a platform token. |
 | RA-5.10 (proposed) | Flow 5 | `sub` is the person, the outer `act` is the current client, and only verified delegating actors nest. Context goes in `readi_context`. |
-| RA-5.11 (proposed) | Flow 5 | A hosted integration binds each pending request and its grant to the platform account that started it. |
+| RA-5.11 (proposed) | Flow 5 | A hosted integration binds each pending request and its grant to the platform account that started it, or to the platform-facing grant when the account isn't visible. |
+| RA-5.12 (proposed) | Flow 5 | Where the AS issued the platform-facing grant, it refuses consent from anyone but that grant's person. |
+| RA-9.11 (proposed) | §9 | A hosted integration uses a standing approval through refresh; every refresh is checked against the approval. |
 | RA-7.6 (proposed) | Flow 7 | A block on a shared hosted agent covers only the verified platform client it came through, or says it covers them all, and never ends a request silently. |
 | RA-6.7 (proposed) | Flows 6 and 7 | Receipts and the review view keep the verified agent, operator, host and platform context and the actor chain. |
 
@@ -482,3 +499,11 @@ RA-3.13 comes from one implementation and complements device authorization (flow
 | RA-6.9 (proposed) | An exact booking detail MUST identify one instant using RFC 3339 with UTC or an explicit known numeric offset. The agent MUST resolve ambiguous dates, zones, and repeated or nonexistent local times before requesting consent. The AS MUST show the date, local time and zone or offset the person is approving. The resource MUST enforce the approved instant, and the receipt MUST preserve it and the zone or offset shown. | RFC 3339 §5.6; RFC 9557 §§2–3; RFC 9396 §2 |
 
 An offset identifies the instant but not what the person meant by “7pm”. Booking types MAY also carry the venue's named zone (RFC 9557) for display.
+
+### Preconditions
+
+| ID | Requirement | Source |
+|---|---|---|
+| RA-6.10 (proposed) | A type MAY mark members as preconditions (`"precondition": true` in its field description): facts that must still hold when the action commits, such as the version being replaced or the current price. The AS MUST show each precondition on the approval screen. The resource MUST check every precondition when it commits, and if one fails MUST refuse before committing anything. Such a refusal doesn't count as a use (RA-6.8). The receipt SHOULD record the preconditions that held. | RFC 9396 §2; READI profile |
+
+A precondition stops an approval for one state of the world being used on another. For example, “replace version 41” fails if someone has already published version 42.

@@ -1,6 +1,6 @@
 # READI Access — Flow 6: Pay or book
 
-*Draft 2026.12-pre. How an agent completes a booking or payment for a person, with an exact approval each time and a receipt. Text CC BY 4.0.*
+*Draft 2026.12-pre. How an agent completes a booking or payment for a person, with an exact approval each time and a receipt. The same rules apply to any other commit action a type or resource declares, such as publishing or deleting (RA-3.16). Text CC BY 4.0.*
 
 **Goal:** no standing permission to spend. Each transaction gets its own approval with its exact terms (what, when, how much, cancellation terms), and both the person and the business get a signed record of what was agreed.
 
@@ -49,7 +49,7 @@
 
 | ID | Requirement | Source |
 |---|---|---|
-| RA-6.1 | Every booking or payment MUST have its own approval with all material terms in `authorization_details`: item, time, total price, deposit, refund and cancellation terms. | RFC 9396 §2; READI R5 "material terms before confirmation" |
+| RA-6.1 | Every commit action (RA-3.16), including every booking and payment, MUST have its own approval with all material terms in `authorization_details`. For a booking or payment these are the item, time, total price, deposit, refund and cancellation terms. | RFC 9396 §2; READI R5 "material terms before confirmation" |
 | RA-6.2 | Transaction approvals MUST be single-use, and MUST NOT be widened later or covered by a standing grant. | READI profile |
 | RA-6.3 | Each transaction MUST carry a unique `transaction_id`. The resource MUST treat a repeat with the same ID as the same transaction (no double booking or charge). | READI R5 "duplicate submissions" check |
 | RA-6.4 | The resource MUST return a signed receipt naming person, agent, terms, outcome and reference, and the Access server MUST keep it for the person (flow 7). | READI profile; JWS (RFC 7515) |
