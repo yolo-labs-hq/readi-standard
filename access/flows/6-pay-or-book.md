@@ -2,7 +2,7 @@
 
 *Draft 2026.12-pre. How an agent completes a booking or payment for a person, with an exact approval each time and a receipt. The same rules apply to any other commit action a type or resource declares, such as publishing or deleting (RA-3.16). Text CC BY 4.0.*
 
-**Goal:** no standing permission to spend. Each transaction gets its own approval with its exact terms (what, when, how much, cancellation terms), and both the person and the business get a signed record of what was agreed.
+**Goal:** no standing permission to spend, except within the caps of a bounded approval the person chose (spec §9). Each transaction gets its own approval with its exact terms (what, when, how much, cancellation terms), and both the person and the business get a signed record of what was agreed.
 
 ## Steps
 
@@ -25,7 +25,7 @@
 }]
 ```
 
-**2. It gets a fresh approval for exactly that request,** through flow 3 if the person is present or flow 4 if not. Approval is never reused from an earlier grant.
+**2. It gets a fresh approval for exactly that request,** through flow 3 if the person is present or flow 4 if not. Approval is never reused from an earlier grant, except for a payment or booking within a bounded approval's caps (spec §9).
 
 **3. It redeems a single-use, DPoP-bound token** (flow 5) whose `authorization_details` equal the approved terms, and calls the resource once.
 
@@ -49,8 +49,8 @@
 
 | ID | Requirement | Source |
 |---|---|---|
-| RA-6.1 | Every commit action (RA-3.16), including every booking and payment, MUST have its own approval with all material terms in `authorization_details`. For a booking or payment these are the item, time, total price, deposit, refund and cancellation terms. | RFC 9396 §2; READI R5 "material terms before confirmation" |
-| RA-6.2 | Transaction approvals MUST be single-use, and MUST NOT be widened later or covered by a standing grant. | READI profile |
+| RA-6.1 | Every commit action (RA-3.16), including every booking and payment, MUST have its own approval with all material terms in `authorization_details`, except a payment or booking that a §9 bounded approval covers within its caps (RA-9.4). For a booking or payment these are the item, time, total price, deposit, refund and cancellation terms. | RFC 9396 §2; READI R5 "material terms before confirmation" |
+| RA-6.2 | Transaction approvals MUST be single-use, and MUST NOT be widened later. A standing grant MUST NOT cover a commit action, except a payment or booking within the caps of a §9 bounded approval; each such use still needs its own `transaction_id` and signed receipt, and the person is told (RA-6.3, RA-6.4, RA-9.4). | READI profile; spec §9 |
 | RA-6.3 | Each transaction MUST carry a unique `transaction_id`. The resource MUST treat a repeat with the same ID as the same transaction (no double booking or charge). | READI R5 "duplicate submissions" check |
 | RA-6.4 | The resource MUST return a signed receipt naming person, agent, terms, outcome and reference, and the Access server MUST keep it for the person (flow 7). | READI profile; JWS (RFC 7515) |
 | RA-6.5 | Payment rails stay out of scope. Where an agent payment mandate system is used (for example Google's Agent Payments Protocol, which uses signed intent, cart and payment mandates), the READI receipt SHOULD reference the mandate ID. | AP2 (industry protocol, v0.x); informative |
