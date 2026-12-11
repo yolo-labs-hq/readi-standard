@@ -54,6 +54,7 @@ client_id=https%3A%2F%2Fagent.example%2Fagents%2Fassistant.json
 | RA-3.16 (proposed) | A type description SHOULD classify every action that changes state as either a commit action, listed in `readi_commit_actions`, or an action that creates no obligation for the person, listed in `readi_no_obligation_actions`. An action that changes state and isn't classified MUST be treated as a commit action. Every booking and payment is a commit action. A resource MAY add actions of a type to the commit list for itself in its Protected Resource Metadata, under `readi_commit_actions` keyed by type URI, and MUST NOT remove any. Flow 6 (RA-6.1 to RA-6.8) applies to every commit action, and under strict a standing approval never covers one (RA-9.3). | RFC 9396 §2; RFC 9728 §2; READI profile |
 | RA-3.17 (proposed) | A type MAY declare a member whose value must be bound to the approval but not shown or stored, such as a secret, with `role` `commitment` and a `label` (RA-3.18). For such a member, `authorization_details` carries a keyed commitment instead of the value. The resource computes it under a key only it holds (for example HMAC-SHA256), over the member name, its own context (for example the project), a fresh random nonce it keeps, and the value. So the commitment can't be reused for another member or context, and two commitments to the same value never match. The resource gives it to the agent before the request, and the agent treats it as opaque. The approval screen, flow 7 and receipts MUST show the label, never the value, and the approval sentence MUST make clear the person is approving a new value they can't see. At execution the agent sends the value to the resource, which MUST recompute the commitment and refuse before committing anything if it differs (RA-6.8). The resource MUST accept each commitment for one commit only; a refusal before committing doesn't use it up. The agent MUST NOT put the value, or an unkeyed hash of it, in `authorization_details`, a URL or a status result. | RFC 2104; RFC 9396 §2; READI profile |
 | RA-3.18 (proposed) | A type marks a member that needs special handling with one `role` member in that member's field description. This revision defines two roles: `commitment` (RA-3.17) and `precondition` (RA-6.10). A member has at most one role. An AS MUST NOT accept a type with a role it doesn't know, because it can't enforce it (RA-3.12): it leaves the type out of `authorization_details_types_supported` and refuses requests for it with `invalid_authorization_details`. During the pilot an AS MAY also accept the earlier spellings, `"precondition": true` and `format` `readi-commitment`, as the same roles, and MUST refuse a type whose declarations for one member disagree, such as `role` `precondition` with `"precondition": false`. | RFC 9396 §§2, 5; READI profile |
+| RA-3.20 (proposed) | A type SHOULD label each field and mark each field needed for informed approval with `"material": true`. If no field is marked true, every field is material. For each `authorization_details` entry, the approval screen MUST show the resource's origin, the type's `name` (or its URI if unnamed), and each requested action's text from the type's `actions` (or its identifier if unlabelled). It MUST show each material field present with its label and value, using the member name if unlabelled. Commitments and preconditions MUST be displayed as specified in RA-3.17 and RA-6.10 regardless of material flags. The AS MUST render type-supplied text and field values as plain text without active links. It MAY add explanatory wording. When flow 7 or a receipt displays a field, it MUST use the same label or fallback. | RFC 9396 §§2, 3; READI profile |
 
 A refusal an agent can act on (RA-3.15):
 
@@ -107,6 +108,28 @@ The resource returns a new commitment each time it's asked, and accepts it once.
 ```
 
 > Okay for HostBot to publish project p_12 with a new value for API_KEY (hidden) at Host Example, once?
+
+Any type gets an approval screen from its own description (RA-3.20). Part of a type that isn't a booking:
+
+```json
+"name": "Deploy",
+"actions": { "publish": "Publish a new version" },
+"fields": {
+  "project":  { "label": "Project", "material": true },
+  "version":  { "label": "Version", "material": true },
+  "replaces": { "label": "Replaces version", "material": true, "role": "precondition" },
+  "secret":   { "label": "API_KEY", "material": true, "role": "commitment" },
+  "note":     { "label": "Note" }
+}
+```
+
+What an AS that has never seen this type before shows for one entry:
+
+> **Publish a new version** (Deploy) at https://host.example
+> Project: p_12
+> Version: 42
+> Replaces version: 41
+> API_KEY: a new value you can't see
 
 **When the sign-in server is split** into an identity provider and an authorization server, the agent still starts here, at the AS. The AS signs the person in through the identity provider, so the person opens one link (spec §8.1).
 

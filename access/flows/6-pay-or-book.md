@@ -49,7 +49,7 @@
 
 | ID | Requirement | Source |
 |---|---|---|
-| RA-6.1 | Every commit action (RA-3.16), including every booking and payment, MUST have its own approval with all material terms in `authorization_details`, except a payment or booking that a §9 bounded approval covers within its caps (RA-9.4). For a booking or payment these are the item, time, total price, deposit, refund and cancellation terms. | RFC 9396 §2; READI R5 "material terms before confirmation" |
+| RA-6.1 | Every commit action (RA-3.16), including every booking and payment, MUST have its own approval with all material terms in `authorization_details`, except a payment or booking that a §9 bounded approval covers within its caps (RA-9.4). RA-3.20 governs how the AS displays those terms. For bookings and payments, they include the applicable item, time, total price, deposit, refund and cancellation terms. | RFC 9396 §2; READI R5 "material terms before confirmation"; flow 3 RA-3.20 |
 | RA-6.2 | Transaction approvals MUST be single-use, and MUST NOT be widened later. A standing grant MUST NOT cover a commit action, except a payment or booking within the caps of a §9 bounded approval; each such use still needs its own `transaction_id` and signed receipt, and the person is told (RA-6.3, RA-6.4, RA-9.4). | READI profile; spec §9 |
 | RA-6.3 | Each transaction MUST carry a unique `transaction_id`. The resource MUST treat a repeat with the same ID as the same transaction (no double booking or charge). | READI R5 "duplicate submissions" check |
 | RA-6.4 | The resource MUST return a signed receipt naming person, agent, terms, outcome and reference, and the Access server MUST keep it for the person (flow 7). | READI profile; JWS (RFC 7515) |
